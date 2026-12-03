@@ -96,6 +96,40 @@ async function run() {
     await nav('settings');for(const sub of ['colors','rules']){await click(`[data-config="${sub}"]`);await noModeControls();}
     await switchMode('demo');await nav('home');await noModeControls();
     assert.ok(await evaluate(`document.body.innerText.includes('デモ表示中')`));
+    step('dashboard period controls survive rapid mouse/touch switches, modal dismissal and keyboard input');
+    // User-input regression: no element.click(), synthetic DOM events, or writes to a ledger.
+    const periodButton=k=>`[data-dash-period="${k}"]`;
+    async function physicalHit(selector,touch){
+      const p=await evaluate(`(()=>{const b=document.querySelector(${quote(selector)});if(!b)return null;b.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});const r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,n=document.elementFromPoint(x,y);return {x,y,hit:r.width>0&&r.height>0&&b.contains(n),target:n?.outerHTML.slice(0,160)}})()`);
+      assert.ok(p?.hit,`occluded ${selector} (${touch?'touch':'mouse'}): ${JSON.stringify(p)}`);
+      const {x,y}=p;if(touch){await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
+      else{await send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,x,y});await send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,x,y});}
+    }
+    async function keyStroke(key,code,vk){for(const type of ['keyDown','keyUp'])await send('Input.dispatchKeyEvent',{type,key,code,windowsVirtualKeyCode:vk,...(type==='keyDown'&&key==='Enter'?{text:'\r',unmodifiedText:'\r'}:{})});}
+    const selectedPeriod=()=>evaluate(`document.querySelector('[data-dash-period][aria-pressed="true"]')?.dataset.dashPeriod`);
+    for(const [width,height,touch] of [[1440,1000,false],[390,844,true]]){
+      await viewport(width,height,touch);await send('Emulation.setTouchEmulationEnabled',{enabled:touch});
+      for(const k of ['week','month','30','90','month','year','all','week','month']){
+        await physicalHit(periodButton(k),touch);assert.equal(await selectedPeriod(),k,`${width}px: ${k} should respond to a single press`);
+        assert.equal(await evaluate(`document.querySelector('#month').getClientRects().length>0`),k==='month','month input must not cover the dashboard when hidden');
+      }
+      for(const [attr,values] of [['data-range',['12','6']],['data-dash-flow',['income','expense']]])for(const value of values){const selector=`[${attr}="${value}"]`;await evaluate(`document.querySelector(${quote(selector)}).focus()`);await keyStroke('Enter','Enter',13);assert.ok(await evaluate(`document.activeElement.matches(${quote(selector)}) && document.activeElement.getAttribute('aria-pressed')==='true'`),'keep focus after switching '+selector)}
+      await physicalHit('#month',touch);await keyStroke('Escape','Escape',27);
+      if(!touch){
+        // Change the focused native month field, then press a preset as the input blurs.
+        const before=await evaluate('Ledger.month()');await evaluate(`document.querySelector('#month').focus()`);await keyStroke('ArrowUp','ArrowUp',38);assert.notEqual(await evaluate('Ledger.month()'),before,'native ArrowUp committed a month/year edit');
+        await physicalHit(periodButton('week'),false);assert.equal(await selectedPeriod(),'week','month change/blur must not swallow the following click');await physicalHit(periodButton('month'),false);await evaluate(`TallyUI.setMonth(${quote(before)})`);
+      }
+
+      await physicalHit(periodButton('custom'),touch);assert.ok(await evaluate(`document.querySelector('#dialog').matches(':modal') && !!document.querySelector('#dash-custom-form')`));
+      await keyStroke('Escape','Escape',27);await wait(`!document.querySelector('#dialog').open`,'Escape dismisses the period overlay');assert.equal(await selectedPeriod(),'month');
+      await physicalHit(periodButton('custom'),touch);await physicalHit('#dash-cancel',touch);assert.equal(await selectedPeriod(),'month');
+      await physicalHit(periodButton('custom'),touch);await physicalHit('#dash-apply',touch);assert.equal(await selectedPeriod(),'custom');await physicalHit(periodButton('week'),touch);assert.equal(await selectedPeriod(),'week');
+      await evaluate(`document.querySelector('[data-dash-period="month"]').focus()`);await keyStroke('Enter','Enter',13);assert.equal(await selectedPeriod(),'month');
+      assert.equal(await evaluate('document.activeElement.dataset.dashPeriod'),'month','keyboard focus must remain on the selected preset, not drop to body');await keyStroke('Tab','Tab',9);assert.equal(await evaluate('document.activeElement.dataset.dashPeriod'),'week','Tab after selection continues to the next preset');await keyStroke(' ','Space',32);assert.equal(await selectedPeriod(),'week');await physicalHit(periodButton('month'),touch);
+    }
+    await send('Emulation.setTouchEmulationEnabled',{enabled:false});await viewport(1440,1000);
+    if(cli.includes('--dashboard-input-only')){assert.deepEqual(cdp.errors,[]);console.log('PASS isolated dashboard input checks');return;}
     const demoID=await evaluate(`document.querySelector('.home-table [data-id]').dataset.id`);
     const markerTitle='デモ限定・実家計に保存しない';await click('.home-table .entry-name button');
     await evaluate(`(()=>{const f=document.querySelector('#entry-form');f.elements.title.value=${quote(markerTitle)};f.requestSubmit()})()`);
