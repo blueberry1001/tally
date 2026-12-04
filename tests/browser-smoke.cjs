@@ -92,6 +92,8 @@ async function run() {
     assert.ok(await evaluate(`!document.querySelector('.sidebar .side-bottom,.sidebar .local-icon,#mode') && !/ローカル保存|このブラウザに保存/.test(document.querySelector('.sidebar').textContent)`));
     assert.ok(await evaluate(`!Array.from(document.querySelectorAll('.sidebar,.topbar,.page-heading')).some(n=>n.textContent.includes('ワークスペース'))`));
     assert.ok(await evaluate(`!document.body.innerText.includes('デモ表示中')`));
+    step('offline Japanese fonts load in both weights without taking over Latin or yen amounts');
+    for(const weight of [400,700]){assert.ok(await evaluate(`document.fonts.load('${weight} 14px TallyJP','家計簿').then(f=>f.length>0 && f.every(x=>x.status==='loaded'))`));assert.equal(await evaluate(`document.fonts.load('${weight} 14px TallyJP','Tally ¥1,234').then(f=>f.length)`),0)}
     for(const p of ['home','analysis','transactions','budgets','data','help']){await nav(p);await noModeControls();}
     await nav('settings');for(const sub of ['colors','rules']){await click(`[data-config="${sub}"]`);await noModeControls();}
     await switchMode('demo');await nav('home');await noModeControls();
