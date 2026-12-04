@@ -96,6 +96,11 @@ async function run() {
     await nav('settings');for(const sub of ['colors','rules']){await click(`[data-config="${sub}"]`);await noModeControls();}
     await switchMode('demo');await nav('home');await noModeControls();
     assert.ok(await evaluate(`document.body.innerText.includes('デモ表示中')`));
+    step('CSS screen fade changes only on navigation and respects reduced motion');
+    await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+    assert.ok(await evaluate(`(()=>{Ledger.go('help');const p=document.querySelector('#page');const a=p.getAnimations().find(x=>x.animationName==='tally-enter-help');if(!a)return false;a.pause();Ledger.refresh();if(!p.getAnimations().includes(a))return false;Ledger.go('home');return p.getAnimations().some(x=>x.animationName==='tally-enter-home')})()`));
+    await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});assert.equal(await evaluate(`getComputedStyle(document.querySelector('#page')).animationName`),'none');
+    await send('Emulation.setEmulatedMedia',{features:[]});
     step('dashboard period controls survive rapid mouse/touch switches, modal dismissal and keyboard input');
     // User-input regression: no element.click(), synthetic DOM events, or writes to a ledger.
     const periodButton=k=>`[data-dash-period="${k}"]`;
