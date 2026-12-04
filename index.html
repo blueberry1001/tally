@@ -172,22 +172,25 @@ body:is([data-screen="settings"],[data-screen="help"]) .page-heading .actions,bo
   .brand-mark{view-transition-name:tally-brand}
   ::view-transition-group(*){animation-duration:160ms}
   ::view-transition{pointer-events:none}
-  body[data-screen] #page{animation-duration:160ms;animation-timing-function:ease-out}
-  body[data-screen=home] #page{animation-name:tally-enter-home}
-  body[data-screen=analysis] #page{animation-name:tally-enter-analysis}
-  body[data-screen=transactions] #page{animation-name:tally-enter-transactions}
-  body[data-screen=budgets] #page{animation-name:tally-enter-budgets}
-  body[data-screen=data] #page{animation-name:tally-enter-data}
-  body[data-screen=settings] #page{animation-name:tally-enter-settings}
-  body[data-screen=help] #page{animation-name:tally-enter-help}
+  /* Set a distinct name per screen: redraws within a screen do not replay it. */
+  body[data-screen=home]{--screen-enter:tally-enter-home}
+  body[data-screen=analysis]{--screen-enter:tally-enter-analysis}
+  body[data-screen=transactions]{--screen-enter:tally-enter-transactions}
+  body[data-screen=budgets]{--screen-enter:tally-enter-budgets}
+  body[data-screen=data]{--screen-enter:tally-enter-data}
+  body[data-screen=settings]{--screen-enter:tally-enter-settings}
+  body[data-screen=help]{--screen-enter:tally-enter-help}
+  body[data-screen] :is(#page,.screen-title){animation:var(--screen-enter) 200ms cubic-bezier(.2,.75,.25,1)}
+  #page{--entry-offset:0 12px}
+  .screen-title{--entry-offset:18px 0}
 }
-@keyframes tally-enter-home{from{opacity:.55}to{opacity:1}}
-@keyframes tally-enter-analysis{from{opacity:.55}to{opacity:1}}
-@keyframes tally-enter-transactions{from{opacity:.55}to{opacity:1}}
-@keyframes tally-enter-budgets{from{opacity:.55}to{opacity:1}}
-@keyframes tally-enter-data{from{opacity:.55}to{opacity:1}}
-@keyframes tally-enter-settings{from{opacity:.55}to{opacity:1}}
-@keyframes tally-enter-help{from{opacity:.55}to{opacity:1}}
+@keyframes tally-enter-home{from{opacity:.55;translate:var(--entry-offset)}to{opacity:1;translate:0 0}}
+@keyframes tally-enter-analysis{from{opacity:.55;translate:var(--entry-offset)}to{opacity:1;translate:0 0}}
+@keyframes tally-enter-transactions{from{opacity:.55;translate:var(--entry-offset)}to{opacity:1;translate:0 0}}
+@keyframes tally-enter-budgets{from{opacity:.55;translate:var(--entry-offset)}to{opacity:1;translate:0 0}}
+@keyframes tally-enter-data{from{opacity:.55;translate:var(--entry-offset)}to{opacity:1;translate:0 0}}
+@keyframes tally-enter-settings{from{opacity:.55;translate:var(--entry-offset)}to{opacity:1;translate:0 0}}
+@keyframes tally-enter-help{from{opacity:.55;translate:var(--entry-offset)}to{opacity:1;translate:0 0}}
 /* Shared navigation, editor handoff and custom category layout. */
 .cfg-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}.cfg-toolbar .cfg-tabs{margin:0}.cfg-batch-button{color:#a54725;border-color:#e9bbab;background:#fff4ee}.cfg-batch-button:hover{background:#ffeadf}.cfg-batch-button .ic{width:15px}.entry-bulk-link{display:flex;align-items:center;text-align:left;gap:9px;padding:11px 13px;color:#944427;border:1px solid #ecd2c5;background:#fff7f1;width:100%;border-radius:8px;margin-top:15px;font-size:12px;font-weight:650}.entry-bulk-link:hover{background:#ffeddf}.entry-bulk-link[hidden]{display:none}.entry-bulk-link .ic{width:16px;height:16px}.entry-bulk-link .ic:last-child{margin-left:auto;width:14px}.cfg-color{min-width:0}.cfg-color>span:nth-child(2){min-width:0;overflow-wrap:anywhere}.cfg-color input[type=color],.cfg-icon{flex:none}.cfg-dest,.tag,.cat-name,.cat-foot{overflow-wrap:anywhere}.cat-name{min-width:0}.cat-row b{flex:none}.nav-link,#mobile-nav button,.cfg-tabs button,.ax-tabs button{transition:background-color .15s ease,color .15s ease}.cfg-group legend{padding:0}.cfg-head h2{overflow-wrap:anywhere}
 @media(max-width:590px){.cfg-toolbar{gap:7px;margin-bottom:12px}.cfg-batch-button{padding:6px 9px;font-size:11px;min-height:32px}.cfg-tabs button{padding:7px 10px}.entry-bulk-link{padding:11px 9px}.cfg-head .cfg-actions{flex-wrap:wrap;justify-content:flex-end}}
@@ -208,7 +211,7 @@ body:is([data-screen="settings"],[data-screen="help"]) .page-heading .actions,bo
 </style></head>
 <body><a class="skip" href="#page">本文へ</a><aside class="sidebar"><div class="brand"><span class="brand-mark"><svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><path d="M3 20 10 7h5L8 20zm8 0 7-13h5l-7 13zm8 0 4-7h4l-4 7z" fill="currentColor"/></svg></span>Tally<span class="brand-period">.</span></div><div class="brand-sub">PERSONAL FINANCE</div><nav id="navigation" aria-label="メインナビゲーション"></nav></aside>
 <div class="workspace">
-<main><div class="page-heading"><div><div class="heading-meta"><div class="eyebrow main-label" id="kicker"></div><span id="demo-marker" hidden>デモ表示中</span></div><h1 id="heading"></h1></div><div class="actions"><div class="month-picker"><i data-icon="calendar"></i><span id="month-text"></span><i data-icon="chevronDown"></i><input type="month" id="month" aria-label="表示する年月"></div><button class="btn primary" data-action="add"><i data-icon="plus"></i>取引を追加</button></div></div><div id="page" tabindex="-1"></div><footer><span class="foot-mark">Tally.</span> PERSONAL FINANCE <span class="foot-end">プライベートな家計簿</span></footer></main></div><nav id="mobile-nav" aria-label="モバイルナビゲーション"></nav><dialog id="dialog" aria-labelledby="dialog-title"><div id="dialog-body"></div></dialog><div id="toast" role="status" aria-live="polite"></div><input type="file" id="import-file" accept=".csv,text/csv" hidden><script>
+<main><div class="page-heading"><div class="screen-title"><div class="heading-meta"><div class="eyebrow main-label" id="kicker"></div><span id="demo-marker" hidden>デモ表示中</span></div><h1 id="heading"></h1></div><div class="actions"><div class="month-picker"><i data-icon="calendar"></i><span id="month-text"></span><i data-icon="chevronDown"></i><input type="month" id="month" aria-label="表示する年月"></div><button class="btn primary" data-action="add"><i data-icon="plus"></i>取引を追加</button></div></div><div id="page" tabindex="-1"></div><footer><span class="foot-mark">Tally.</span> PERSONAL FINANCE <span class="foot-end">プライベートな家計簿</span></footer></main></div><nav id="mobile-nav" aria-label="モバイルナビゲーション"></nav><dialog id="dialog" aria-labelledby="dialog-title"><div id="dialog-body"></div></dialog><div id="toast" role="status" aria-live="polite"></div><input type="file" id="import-file" accept=".csv,text/csv" hidden><script>
 /* PayPay consumer transaction history (not PayPay for Business / card statements).
  * Official fields: https://paypay.ne.jp/help/c0447/ ; transaction types: /help/c0141/.
  * await PayPayCSV.read(file) -> {rows, skipped, warnings}; no uploads or persistence.

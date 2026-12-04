@@ -96,10 +96,10 @@ async function run() {
     await nav('settings');for(const sub of ['colors','rules']){await click(`[data-config="${sub}"]`);await noModeControls();}
     await switchMode('demo');await nav('home');await noModeControls();
     assert.ok(await evaluate(`document.body.innerText.includes('デモ表示中')`));
-    step('CSS screen fade changes only on navigation and respects reduced motion');
+    step('body rises and title slides left only on navigation; action buttons stay fixed');
     await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
-    assert.ok(await evaluate(`(()=>{Ledger.go('help');const p=document.querySelector('#page');const a=p.getAnimations().find(x=>x.animationName==='tally-enter-help');if(!a)return false;a.pause();Ledger.refresh();if(!p.getAnimations().includes(a))return false;Ledger.go('home');return p.getAnimations().some(x=>x.animationName==='tally-enter-home')})()`));
-    await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});assert.equal(await evaluate(`getComputedStyle(document.querySelector('#page')).animationName`),'none');
+    assert.ok(await evaluate(`(()=>{Ledger.go('help');const els=['#page','.screen-title'].map(s=>document.querySelector(s));const rect=e=>e.getBoundingClientRect();const actions=document.querySelector('.page-heading .actions');const fixed=rect(actions);const anim=els.map(e=>e.getAnimations().find(x=>x.animationName==='tally-enter-help'));if(anim.some(a=>!a))return false;anim.forEach(a=>{a.pause();a.currentTime=0});const start=els.map(rect);anim.forEach(a=>a.currentTime=a.effect.getTiming().duration);const end=els.map(rect);if(start[0].top<=end[0].top+5||Math.abs(start[0].left-end[0].left)>1||start[1].left<=end[1].left+5||Math.abs(start[1].top-end[1].top)>1||fixed.left!==rect(actions).left||fixed.top!==rect(actions).top)return false;anim.forEach(a=>a.currentTime=20);Ledger.refresh();if(!els.every((e,i)=>e.getAnimations().includes(anim[i])))return false;Ledger.go('home');return els.every(e=>e.getAnimations().some(x=>x.animationName==='tally-enter-home'))})()`));
+    await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});assert.ok(await evaluate(`['#page','.screen-title'].every(s=>getComputedStyle(document.querySelector(s)).animationName==='none')`));
     await send('Emulation.setEmulatedMedia',{features:[]});
     step('dashboard period controls survive rapid mouse/touch switches, modal dismissal and keyboard input');
     // User-input regression: no element.click(), synthetic DOM events, or writes to a ledger.
